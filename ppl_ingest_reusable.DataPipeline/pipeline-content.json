@@ -1,0 +1,320 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "RestSource",
+            "requestMethod": "GET",
+            "paginationRules": {
+              "supportRFC5988": "true"
+            },
+            "httpRequestTimeout": "00:01:40",
+            "requestInterval": "00.00:00:00.010",
+            "datasetSettings": {
+              "type": "RestResource",
+              "typeProperties": {
+                "relativeUrl": {
+                  "value": "@pipeline().parameters.p_str_api_url",
+                  "type": "Expression"
+                }
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "7ef9d875-655d-49fa-bfb6-60bea1f96ef0"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "JsonSink",
+            "formatSettings": {
+              "type": "JsonWriteSettings"
+            },
+            "storeSettings": {
+              "type": "AzureBlobStorageWriteSettings",
+              "copyBehavior": "PreserveHierarchy"
+            },
+            "datasetSettings": {
+              "type": "Json",
+              "typeProperties": {
+                "location": {
+                  "type": "LakehouseLocation",
+                  "folderPath": {
+                    "value": "@pipeline().parameters.p_str_fld_landing",
+                    "type": "Expression"
+                  },
+                  "fileName": {
+                    "value": "@concat( pipeline().parameters.p_str_landing_file_name,     formatDateTime(utcNow(),'yyyyMMdd_HHmmss'),     '.geojson' )",
+                    "type": "Expression"
+                  }
+                }
+              },
+              "schema": {},
+              "linkedService": {
+                "name": "lh_bronze",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "a86f45f7-cc21-44c8-9358-93bd30b50503",
+                    "workspaceId": "6b90ab53-f125-46f0-9da7-4a1d91f530dd",
+                    "rootFolder": "Files"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "cpydt_http_call",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": []
+      },
+      {
+        "type": "GetMetadata",
+        "typeProperties": {
+          "datasetSettings": {
+            "type": "Binary",
+            "typeProperties": {
+              "location": {
+                "type": "LakehouseLocation",
+                "folderPath": {
+                  "value": "@pipeline().parameters.p_str_fld_landing",
+                  "type": "Expression"
+                }
+              }
+            },
+            "linkedService": {
+              "name": "lh_bronze",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "a86f45f7-cc21-44c8-9358-93bd30b50503",
+                  "workspaceId": "6b90ab53-f125-46f0-9da7-4a1d91f530dd",
+                  "rootFolder": "Files"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "fieldList": [
+            "childItems"
+          ],
+          "storeSettings": {
+            "type": "AzureBlobStorageReadSettings",
+            "enablePartitionDiscovery": false
+          },
+          "formatSettings": {
+            "type": "BinaryReadSettings"
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Get Metadata Landing Folder",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "cpydt_http_call",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "e1416151-c227-939e-4a12-6330da28a361",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "nbp_str_schema": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_schema",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_fld_landing": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_fld_landing",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_fld_ingest": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_fld_ingest",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_fld_archive": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_fld_archive",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_fld_reject": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_fld_reject",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_bronze_table": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_dlt_tbl_unified_bronze",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_outcomes_table": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_dlt_tbl_bronze_outcomes",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_workspace": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_workspace",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_str_lakehouse": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_lakehouse",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "nbp_int_test": {
+              "value": {
+                "value": "@pipeline().parameters.p_int_test",
+                "type": "Expression"
+              },
+              "type": "int"
+            },
+            "npb_str_workspace_id": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_workspace_id",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "npb_str_lakehouse_id": {
+              "value": {
+                "value": "@pipeline().parameters.p_str_lakehouse_id",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "pynb_load_unified_bronze",
+        "description": "re-usable pyspark notebook to load dlt_tbl_unified_bronze form the landing folder",
+        "dependsOn": [
+          {
+            "activity": "Get Metadata Landing Folder",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "p_str_api_url": {
+        "type": "string",
+        "defaultValue": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson"
+      },
+      "p_str_fld_landing": {
+        "type": "string",
+        "defaultValue": "landing"
+      },
+      "p_str_fld_ingest": {
+        "type": "string",
+        "defaultValue": "ingest"
+      },
+      "p_str_fld_archive": {
+        "type": "string",
+        "defaultValue": "archive"
+      },
+      "p_str_fld_reject": {
+        "type": "string",
+        "defaultValue": "reject"
+      },
+      "p_str_dlt_tbl_unified_bronze": {
+        "type": "string",
+        "defaultValue": "dlt_tbl_unified_bronze"
+      },
+      "p_str_dlt_tbl_bronze_outcomes": {
+        "type": "string",
+        "defaultValue": "dlt_tbl_bronze_outcomes"
+      },
+      "p_str_workspace": {
+        "type": "string",
+        "defaultValue": "dev_usgs_earthquake"
+      },
+      "p_str_lakehouse": {
+        "type": "string",
+        "defaultValue": "lh_bronze"
+      },
+      "p_str_workspace_id": {
+        "type": "string",
+        "defaultValue": "6b90ab53-f125-46f0-9da7-4a1d91f530dd"
+      },
+      "p_str_lakehouse_id": {
+        "type": "string",
+        "defaultValue": "a86f45f7-cc21-44c8-9358-93bd30b50503"
+      },
+      "p_str_ingestion_logs": {
+        "type": "string",
+        "defaultValue": "logs/ingestion_logs"
+      },
+      "p_str_landing_file_name": {
+        "type": "string",
+        "defaultValue": "usgs_earthquake_7_"
+      },
+      "p_str_schema": {
+        "type": "string",
+        "defaultValue": "usgs_earthquake_7"
+      },
+      "p_str_lakehouse_files": {
+        "type": "string",
+        "defaultValue": "/lakehouse/dev_usgs_lakehouse/Files/"
+      },
+      "p_int_test": {
+        "type": "string",
+        "defaultValue": "1"
+      }
+    }
+  }
+}
